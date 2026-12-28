@@ -8,6 +8,7 @@ An EthioNeural research project.
 
 - **Author:** Matiwos Desalegn, EthioNeural, Addis Ababa, Ethiopia
   ([ORCID 0009-0000-4912-2728](https://orcid.org/0009-0000-4912-2728))
+- **Preprint:** [doi.org/10.5281/zenodo.25717176](https://doi.org/10.5281/zenodo.25717176) (Zenodo)
 - **Paper (PDF):** [paper/amharic-slm-quantization.pdf](paper/amharic-slm-quantization.pdf)
 - **Summary page:** https://ethioneural.com/research/amharic-slm-quantization
 
@@ -99,14 +100,20 @@ The compiled paper is `paper/amharic-slm-quantization.pdf` (6 pages). The LaTeX 
 
 ## Citation
 
+The paper is an EthioNeural preprint on Zenodo:
+[doi.org/10.5281/zenodo.25717176](https://doi.org/10.5281/zenodo.25717176).
+
 ```bibtex
-@techreport{desalegn2026howsmall,
-  title       = {How Small, How Quantized? Tokenizer $\gg$ Size $\gg$ Quantization for Amharic {SLMs} on Consumer {GPUs}},
-  author      = {Desalegn, Matiwos},
-  institution = {EthioNeural},
-  address     = {Addis Ababa, Ethiopia},
-  year        = {2026},
-  url         = {https://github.com/ethioneural/amharic-slm-quantization}
+@misc{desalegn2026howsmall,
+  title     = {How Small, How Quantized? Tokenizer $\gg$ Size $\gg$ Quantization for Amharic {SLMs} on Consumer {GPUs}},
+  author    = {Desalegn, Matiwos},
+  year      = {2026},
+  month     = dec,
+  publisher = {Zenodo},
+  version   = {v1},
+  doi       = {10.5281/zenodo.25717176},
+  url       = {https://doi.org/10.5281/zenodo.25717176},
+  note      = {Preprint. EthioNeural, Addis Ababa, Ethiopia}
 }
 ```
 

@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "If you use this code or these results, please cite them as below."
+message: "If you use this code or these results, please cite the preprint as below."
 type: software
 title: "How Small, How Quantized? Tokenizer ≫ Size ≫ Quantization for Amharic SLMs on Consumer GPUs"
 authors:
@@ -10,6 +10,10 @@ authors:
 repository-code: "https://github.com/ethioneural/amharic-slm-quantization"
 url: "https://ethioneural.com/research/amharic-slm-quantization"
 license: MIT
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.25717176
+    description: "The preprint (paper PDF) on Zenodo"
 keywords:
   - Amharic
   - "Ge'ez script"
@@ -18,16 +22,17 @@ keywords:
   - small language models
   - low-resource NLP
 preferred-citation:
-  type: report
+  type: article
+  status: preprint
   title: "How Small, How Quantized? Tokenizer ≫ Size ≫ Quantization for Amharic SLMs on Consumer GPUs"
   authors:
     - family-names: Desalegn
       given-names: Matiwos
       affiliation: EthioNeural
       orcid: "https://orcid.org/0009-0000-4912-2728"
-  institution:
-    name: EthioNeural
-    city: Addis Ababa
-    country: ET
   year: 2026
-  url: "https://github.com/ethioneural/amharic-slm-quantization"
+  month: 12
+  publisher:
+    name: Zenodo
+  doi: 10.5281/zenodo.25717176
+  url: "https://doi.org/10.5281/zenodo.25717176"
