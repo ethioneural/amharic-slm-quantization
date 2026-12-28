@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+message: "If you use this code or these results, please cite them as below."
+type: software
+title: "How Small, How Quantized? Tokenizer ≫ Size ≫ Quantization for Amharic SLMs on Consumer GPUs"
+authors:
+  - family-names: Desalegn
+    given-names: Matiwos
+    affiliation: EthioNeural
+    orcid: "https://orcid.org/0009-0000-4912-2728"
+repository-code: "https://github.com/ethioneural/amharic-slm-quantization"
+url: "https://ethioneural.com/research/amharic-slm-quantization"
+license: MIT
+keywords:
+  - Amharic
+  - "Ge'ez script"
+  - tokenization
+  - quantization
+  - small language models
+  - low-resource NLP
+preferred-citation:
+  type: report
+  title: "How Small, How Quantized? Tokenizer ≫ Size ≫ Quantization for Amharic SLMs on Consumer GPUs"
+  authors:
+    - family-names: Desalegn
+      given-names: Matiwos
+      affiliation: EthioNeural
+      orcid: "https://orcid.org/0009-0000-4912-2728"
+  institution:
+    name: EthioNeural
+    city: Addis Ababa
+    country: ET
+  year: 2026
+  url: "https://github.com/ethioneural/amharic-slm-quantization"

@@ -1,0 +1,27 @@
+# Core
+numpy>=1.26
+pandas>=2.2
+pyyaml>=6.0
+tqdm>=4.66
+python-dotenv>=1.0
+
+# Stats / analysis
+scipy>=1.13
+statsmodels>=0.14
+scikit-learn>=1.5
+seaborn>=0.13
+matplotlib>=3.9
+
+# Models / inference (controlled precision sweep)
+torch>=2.3
+transformers>=4.44
+accelerate>=0.33
+bitsandbytes>=0.43        # int8 + nf4 4-bit on the same weights
+datasets>=2.20            # HF datasets: MasakhaNEWS, AfriSenti, etc.
+
+# QLoRA recovery
+peft>=0.12
+trl>=0.9
+
+# Deployment-realistic backend (GGUF) — Ollama runs on host; we call its HTTP API
+ollama>=0.3              # optional python client; or use requests against localhost:11434

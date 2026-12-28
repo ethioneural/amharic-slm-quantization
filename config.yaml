@@ -1,0 +1,71 @@
+# ============================================================
+#  Experiment matrix — edit THIS, not the code.
+#  Every run is keyed by (model, precision, task, language, run_idx).
+# ============================================================
+
+seed: 321            # one seed for sampling; runs repeat for model stochasticity
+runs: 3              # repeats per cell (captures decoding stochasticity)
+
+# --- Models (hf id for bitsandbytes backend; ollama tag for GGUF backend) ---
+models:
+  - {name: qwen2.5-0.5b,   hf: Qwen/Qwen2.5-0.5B-Instruct,      ollama: "qwen2.5:0.5b"}
+  - {name: qwen2.5-1.5b,   hf: Qwen/Qwen2.5-1.5B-Instruct,      ollama: "qwen2.5:1.5b"}
+  - {name: qwen2.5-3b,     hf: Qwen/Qwen2.5-3B-Instruct,        ollama: "qwen2.5:3b"}
+  - {name: qwen2.5-7b,     hf: Qwen/Qwen2.5-7B-Instruct,        ollama: "qwen2.5:7b"}
+  - {name: llama3.2-1b,    hf: meta-llama/Llama-3.2-1B-Instruct, ollama: "llama3.2:1b"}
+  - {name: llama3.2-3b,    hf: meta-llama/Llama-3.2-3B-Instruct, ollama: "llama3.2:3b"}
+  - {name: gemma2-2b,      hf: google/gemma-2-2b-it,            ollama: "gemma2:2b"}
+  - {name: aya-expanse-8b, hf: CohereForAI/aya-expanse-8b,      ollama: "aya-expanse:8b"}
+  - {name: phi4-mini,      hf: microsoft/Phi-4-mini-instruct,   ollama: "phi4-mini:latest"}  # 5th family (already pulled)
+  # TODO: add an Amharic-tuned baseline (Walia-LLM / EthioLLM) once HF id confirmed
+
+# --- Precision: the independent variable ---
+# bitsandbytes backend → controlled, same weights;  ollama backend → deployment GGUF
+precisions:
+  bitsandbytes: [fp16, int8, nf4]        # nf4 = 4-bit NormalFloat
+  ollama:       [q8_0, q4_K_M, q3_K_M, q2_K]   # deployment quants + aggressive low-bit for the curve
+
+# --- Languages (paired, to isolate the script effect) ---
+languages: [amharic, english]
+
+# --- Tasks (public scoped benchmarks) ---
+tasks:
+  masakhanews:                 # topic classification — the Amharic "Banking77"
+    hf_dataset: masakhane/masakhanews
+    amharic_config: amh        # both amh & eng exist → native paired comparison
+    english_config: eng
+    label_field: category      # STRING label — NOT the int `label` field. NB: the Amharic split
+                               # has only 4 categories (business/health/politics/sports); English
+                               # has 6 (adds entertainment/technology). Prompts list per-language labels.
+    text_field: headline       # real columns are headline/text/category/url; `headline` is short
+                               # (title only) — ideal for tiny models. Switch to `text` for body.
+    split: test                # amh test = 376 rows; eng similar
+    sample_size: 376           # use full test split (it's small); stratified_sample caps at avail
+  afrisenti:                   # sentiment (positive/negative/neutral)
+    # AfriSenti's HF repo is script-based (unsupported on datasets>=3) → read the TSV straight
+    # from the SemEval-2023 GitHub (am test = 1999 rows; cols ID/tweet/label, labels are strings).
+    amharic_url: https://raw.githubusercontent.com/afrisenti-semeval/afrisent-semeval-2023/main/SubtaskA/{split}/am_{split}.tsv
+    label_field: label
+    text_field: tweet
+    split: test
+    sample_size: 500
+    # English comparator: same domain (Twitter), same 3 classes
+    english_dataset: cardiffnlp/tweet_eval
+    english_config: sentiment  # fields: text / label(int 0=neg,1=neu,2=pos) — mapped in tasks.py
+  # masakhaner: { ... }        # optional NER scoped task
+
+# --- Decoding ---
+temperature: 0.0               # deterministic for classification; sweep later if needed
+max_new_tokens: 16
+
+# --- QLoRA recovery ---
+qlora:
+  base_model: qwen2.5-0.5b      # the model whose HF weights fit/download on the 4GB machine
+  task: afrisenti               # 0.5b is above chance here (~37%); masakhanews amh is at floor
+  base_acc_amharic: 0.371       # un-tuned nf4 Amharic test acc (the recovery baseline)
+  r: 16
+  alpha: 32
+  dropout: 0.05
+  epochs: 1
+  lr: 2.0e-4
+  max_len: 128                  # short sentiment inputs; small to fit 4GB training

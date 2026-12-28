@@ -1,0 +1,460 @@
+% How Small, How Quantized? — Amharic SLM quantization.
+% ACL format (acl.sty).
+% Requires acl.sty + acl_natbib.bst (bundled next to this file; also in Overleaf's ACL template).
+% Numbers below are the measured results as of 2026-06-02 (see ../results/analysis/).
+\documentclass[11pt]{article}
+
+% Double-blind toggle: review = anonymized + line numbers (submission); final = camera-ready.
+\newif\ifreview \reviewfalse
+\ifreview \usepackage[review]{acl} \else \usepackage[final]{acl} \fi
+
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{inconsolata}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\graphicspath{{figures/}}
+
+\title{How Small, How Quantized?\\
+Tokenizer $\gg$ Size $\gg$ Quantization for Amharic SLMs on Consumer GPUs}
+\ifreview
+  \author{Anonymous ACL submission}
+\else
+  \author{Matiwos Desalegn\\ EthioNeural, Addis Ababa, Ethiopia \\ \texttt{mdesalegn@ethioneural.com} \\ ORCID 0009-0000-4912-2728}
+\fi
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Deploying language models in low-resource settings means small models under heavy quantization on
+consumer hardware---exactly the regime least studied. Two effects are established separately
+(SLMs quantize differently from LLMs \cite{slmquant2025}; non-Latin scripts suffer most under
+quantization \cite{marchisio2024quantization}), yet the multilingual claim is itself contested
+\cite{borgersen2025english}, and their compound for \textbf{Amharic} is unmeasured. We run a
+statistics-first study of four open model families ($\leq$8B) across GGUF precisions
+(\texttt{q8\_0}$\rightarrow$\allowbreak\texttt{q4\_K\_M}$\rightarrow$\allowbreak\texttt{q3\_K\_M}$\rightarrow$\allowbreak\texttt{q2\_K})
+on two scoped tasks (MasakhaNEWS topic classification, AfriSenti sentiment), each paired
+Amharic--English, on a single 4\,GB GPU. Our headline result is that the \emph{first-order}
+driver of Amharic performance is the tokenizer, not quantization: tokenizer fertility for Ge'ez
+varies $3.9\times$--$9.5\times$ across families and predicts baseline Amharic accuracy at
+$r=-0.97$ ($p=0.03$, MasakhaNEWS), while English is flat. Quantization is a \emph{secondary} effect:
+\texttt{q4\_K\_M} is safe for both languages, but \texttt{q3\_K\_M} disproportionately degrades
+Amharic (+14.0\,pp extra degradation vs.\ English, replicated across families). The mechanism
+ordering replicates on sentiment. Takeaway for practitioners: for Amharic SLMs,
+\emph{tokenizer $\gg$ model size $\gg$ quantization (down to 4-bit)}.
+\end{abstract}
+
+\section{Introduction}
+The deployment reality for underserved languages is a ``low-resource double bind'': data
+sovereignty, cost, and unreliable connectivity push practitioners toward on-device small language
+models (SLMs), 4-bit quantization, and 4--8\,GB consumer GPUs---the corner of the design space
+with the least published evidence. The field also disagrees about what happens there.
+\citet{slmquant2025} show SLMs quantize \emph{differently} than LLMs; \citet{marchisio2024quantization}
+show non-Latin scripts suffer most; yet \citet{borgersen2025english} find \emph{no} multilingual
+harm with GGUF K-quants on a 70B model. Nobody has measured the cell where it matters most:
+\textbf{Amharic, small models, consumer GPU}.
+
+\noindent\textbf{Contributions.}
+\begin{itemize}\setlength{\itemsep}{0pt}
+\item The first focused Amharic study of quantization at the SLM/consumer-GPU deployment regime.
+\item A deployment-realistic GGUF/Ollama precision sweep down to 2-bit.
+\item Tokenizer fertility for Ge'ez quantified as the mechanism, and shown to predict Amharic
+accuracy across model families ($r=-0.97$, $p=0.03$).
+\item A two-task robustness check (topic + sentiment).
+\item A reproducible release (code, public-data pointers, results).
+\end{itemize}
+
+\section{Related Work}
+\paragraph{A live contradiction in multilingual quantization.} The two closest works disagree.
+\citet{marchisio2024quantization} quantize 8--103B models (GPTQ, bitsandbytes) and report that
+quantization harms \emph{non-Latin scripts worst}, with automatic metrics \emph{underestimating}
+the human-perceived damage. \citet{borgersen2025english}, using GGUF k-quants on a 70B model, find
+\emph{no} disproportionate multilingual harm --- the opposite conclusion. The disagreement is not
+noise: it spans different scales (8--103B vs.\ 70B), methods (GPTQ vs.\ GGUF), and benchmarks. Both,
+however, study \emph{large} models on research hardware, and \emph{neither includes Amharic}. Our
+contribution is to measure the unstudied cell --- Amharic, $\leq$8B, consumer GPU, GGUF deployment
+--- where we find the script effect is real but \emph{secondary to the tokenizer}, which reconciles
+the two: a 70B with a strong tokenizer (Borgersen) has little script-specific headroom to lose,
+while smaller or worse-tokenized models (closer to our regime) do.
+
+\paragraph{SLMs quantize unlike LLMs.} \citet{slmquant2025} establish that small models respond to
+quantization \emph{differently} than large ones, because LLM-tuned quantization methods transfer
+poorly to SLM training dynamics. They study English; we supply the language-specific half for a
+low-resource script. \citet{programrepair2025} is a precedent for evaluating a quantized SLM on a
+single bounded (scoped) task, as we do.
+
+\paragraph{Tokenization as the mechanism.} \citet{tokenizationbias2025} document the
+``tokenization premium'' --- non-Latin and morphologically rich scripts cost $3$--$15\times$ more
+sub-word tokens per word, shrinking effective context and inflating compute. We do not re-derive
+this; we \emph{measure} Ge'ez fertility per model and show it predicts downstream Amharic accuracy,
+turning a known input-side disparity into a quantitative predictor of task performance.
+
+\paragraph{Amharic / African resources.} We reuse rather than rebuild: EthioLLM
+\cite{ethiollm2024} and Walia-LLM \cite{walia2024} as Amharic model/benchmark context, and
+MasakhaNEWS \cite{masakhanews2023} and AfriSenti \cite{afrisenti2023} as our two public, paired
+evaluation tasks. CRAFT \cite{craft2026getahun} frames scoped-task SLM evaluation and cautions on
+correlated failure modes; our statistics-first design follows that spirit.
+
+\section{Experimental Setup}
+\paragraph{Models.} Six instruction-tuned checkpoints spanning four tokenizer families and five
+parameter scales (Table~\ref{tab:models}). Four families ($\sim$2--4B) let us read the
+\emph{tokenizer} effect at fixed scale; the Qwen2.5 ladder (0.5B/3B/7B) shares one tokenizer and
+isolates the \emph{size} effect. All are run as GGUF via Ollama.
+
+\begin{table}[t]\centering
+\caption{Models: parameters, tokenizer family, vocabulary, and Ge'ez fertility (Amharic/English
+tokens-per-word). The Qwen2.5 ladder shares one tokenizer (fertility constant across 0.5--7B),
+isolating scale from tokenization.}
+\label{tab:models}
+\setlength{\tabcolsep}{4pt}
+\small
+\begin{tabular}{lcccc}
+\toprule
+Model & Params & Tokenizer & Vocab & Fertility \\
+\midrule
+gemma2-2b    & 2B   & Gemma-2   & 256k & $3.93\times$ \\
+qwen2.5-0.5b & 0.5B & Qwen2.5   & 152k & $4.94\times$ \\
+qwen2.5-3b   & 3B   & Qwen2.5   & 152k & $4.94\times$ \\
+qwen2.5-7b   & 7B   & Qwen2.5   & 152k & $4.94\times$ \\
+phi4-mini    & 3.8B & Phi-4     & 200k & $7.22\times$ \\
+llama3.2-3b  & 3B   & Llama-3.2 & 128k & $9.47\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Precision.} Two arms. \emph{Deployment-realistic:} GGUF
+\texttt{\{q8\_0, q4\_K\_M, q3\_K\_M, q2\_K\}} via Ollama --- what practitioners actually run.
+\emph{Controlled (same weights):} bitsandbytes \texttt{\{fp16, int8, nf4\}} on qwen2.5-0.5b, the
+one model whose full-precision weights we could transfer under the bandwidth constraint
+(see Limitations); this arm cross-checks the GGUF degradation with an independent method.
+
+\paragraph{Tasks.} MasakhaNEWS (news topic) and AfriSenti (sentiment, 3 classes) vs.\
+\texttt{tweet\_eval} English. The English instruction is identical across languages; only the
+\emph{input} script varies (the controlled variable). Note the MasakhaNEWS label sets differ by
+language---Amharic has 4 topic classes (chance 25\%), English 6 (chance 17\%); each prompt lists
+its own language's classes. This asymmetry \emph{understates} our effect: English answers a
+\emph{harder} (6-way) question yet scores higher than Amharic's 4-way.
+
+\paragraph{Protocol.} Stratified equal-allocation sampling, fixed seed, deterministic decoding
+($T{=}0$; we verify runs are byte-identical). Metrics: accuracy with 2000-sample bootstrap 95\% CIs.
+Free-text predictions are mapped to the gold label set (case- and substring-tolerant); unmatched
+generations count as wrong. Full per-cell numbers are in Appendix~\ref{app:cells}.
+
+\paragraph{Fertility.} Mean tokens-per-word over 100 paired MasakhaNEWS headlines, Amharic vs.\
+English, per tokenizer (gated tokenizers loaded via ungated mirrors).
+
+\paragraph{Recovery.} We QLoRA-tune~\cite{qlora2023} the 4-bit qwen2.5-0.5b on the Amharic
+AfriSenti \emph{train} split and re-evaluate on the held-out \emph{test} split (disjoint; no
+leakage).
+
+\paragraph{Hardware.} A single NVIDIA RTX~3050 laptop GPU, 4\,GB --- the deployment target itself,
+not a proxy for it.
+
+\section{Results}
+
+\begin{figure}[t]\centering
+  \includegraphics[width=\linewidth]{tokenizer_fertility.png}
+  \caption{Tokenizer fertility (Amharic/English tokens-per-word) per family.
+  Llama-3.2 fragments Ge'ez worst ($9.47\times$); Gemma-2 best ($3.93\times$).
+  This input-side disparity predicts baseline Amharic accuracy across families
+  (Fig.~\ref{fig:mechanism}).}
+  \label{fig:fertility}
+\end{figure}
+
+\subsection{The mechanism: tokenizer fertility predicts Amharic accuracy}
+Tokenizer fertility for Ge'ez ranges from $3.93\times$ (Gemma) to $9.47\times$ (Llama;
+Fig.~\ref{fig:fertility}), and almost perfectly anti-correlates with baseline Amharic accuracy
+($r=-0.97$, $p=0.03$, four families on MasakhaNEWS), while English
+accuracy is flat (62--73\%) and uncorrelated---behaving as the controlled variable should
+(Table~\ref{tab:acc}). Gemma-2-2B, with the best Ge'ez tokenizer, nearly closes the language gap
+(62.0\% Amharic vs.\ 63.7\% English) and \emph{beats both 3B models} on Amharic despite being
+smaller. (Fig.~\ref{fig:mechanism} compares one $\sim$2--4B model per tokenizer family, to read the
+tokenizer effect at fixed scale.) The first-order driver is tokenization, not parameter count.
+
+\begin{table}[t]\centering
+\caption{Baseline accuracy (\%) and fertility. Baseline is \texttt{q8\_0} (\texttt{q4\_K\_M} for
+qwen2.5-7b and phi4-mini, the only precision run for them; \S\ref{sec:quant} shows
+q8$\rightarrow$q4 costs $\leq$3.3\,pp). English is flat across fertility; Amharic tracks it.
+CIs are bootstrap 95\%.}
+\label{tab:acc}
+\small
+\begin{tabular}{lccc}
+\toprule
+Model & Fertility & Amharic & English \\
+\midrule
+\multicolumn{4}{l}{\emph{MasakhaNEWS (Amharic 4-class, English 6-class topic)}}\\
+gemma2-2b   & $3.93\times$ & 62.0 & 63.7 \\
+qwen2.5-3b  & $4.94\times$ & 44.6 & 68.5 \\
+qwen2.5-7b  & $4.94\times$ & 45.2 & 70.2 \\
+phi4-mini   & $7.22\times$ & 30.9 & 72.8 \\
+llama3.2-3b & $9.47\times$ & 19.3 & 62.4 \\
+\midrule
+\multicolumn{4}{l}{\emph{AfriSenti (3-class sentiment)}}\\
+gemma2-2b   & $3.93\times$ & 47.0 & 68.3 \\
+qwen2.5-3b  & $4.94\times$ & 37.6 & 67.9 \\
+qwen2.5-7b  & $4.94\times$ & 39.2 & 65.1 \\
+phi4-mini   & $7.22\times$ & 38.6 & 67.7 \\
+llama3.2-3b & $9.47\times$ & 35.9 & 59.2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Size helps, but saturates early --- and never overtakes the tokenizer}
+\label{sec:size}
+The Qwen2.5 ladder (0.5B/3B/7B) shares one tokenizer ($4.94\times$), so any accuracy change across
+it is a pure \emph{size} effect (Table~\ref{tab:size}). On the harder 4-class topic task, scale
+\emph{doubles} Amharic accuracy from 0.5B to 3B ($22.3\rightarrow44.6$\%) --- then plateaus
+($3\text{B}\rightarrow7\text{B}$: $+0.6$\,pp). On 3-class sentiment, even the 0.5B is already near
+the 3B ($37.1\rightarrow37.6$\%), so the size headroom is small. Two lessons: scale matters most
+below $\sim$2B and on harder tasks, and it \emph{saturates by 3B}.
+
+\begin{table}[t]\centering
+\caption{Size effect at fixed tokenizer (Qwen2.5, $4.94\times$): Amharic accuracy (\%) vs.\
+parameters. Scale doubles topic accuracy by 3B then plateaus; sentiment barely moves.
+0.5B uses the controlled \texttt{nf4} cell; 3B uses \texttt{q8\_0}; 7B uses \texttt{q4\_K\_M}.}
+\label{tab:size}
+\small
+\begin{tabular}{lccc}
+\toprule
+Task & 0.5B & 3B & 7B \\
+\midrule
+MasakhaNEWS (amh) & 22.3 & 44.6 & 45.2 \\
+AfriSenti (amh)   & 37.1 & 37.6 & 39.2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{The effect hierarchy, quantified.} Putting the three levers on one scale, by their
+magnitude on Amharic: \textbf{tokenizer $\approx$43\,pp} (gemma 62\% vs.\ llama 19\% at $\sim$3B)
+$\gg$ \textbf{size $\approx$22\,pp} (0.5B$\rightarrow$3B, saturating) $\gg$ \textbf{quantization
+$\leq$3.3\,pp} (down to 4-bit). For an Amharic practitioner choosing under a fixed 4\,GB budget, this
+is the priority order: pick the tokenizer first, then the largest model that fits at $\geq$4-bit.
+
+\begin{figure}[t]\centering
+  \includegraphics[width=\linewidth]{fertility_vs_amharic_accuracy__masakhanews.png}
+  \caption{\textbf{The mechanism.} Baseline Amharic accuracy falls steeply with tokenizer
+  fertility ($r=-0.97$, $p=0.03$); English is flat. Replicates in ordering on AfriSenti ($r=-0.75$,
+  n.s.; the 3-class floor compresses the range).}
+  \label{fig:mechanism}
+\end{figure}
+
+\subsection{Quantization is the secondary effect --- safe to 4-bit, a cliff at 3-bit}
+\label{sec:quant}
+Compressing \texttt{q8\_0}$\rightarrow$\texttt{q4\_K\_M} costs both languages $\leq 3.3$\,pp. But
+\texttt{q3\_K\_M} is a cliff for Amharic (Fig.~\ref{fig:degradation}): qwen2.5-3b drops
+$44.6\rightarrow41.3\rightarrow19.8$ while English degrades gracefully
+($68.5\rightarrow69.4\rightarrow57.8$)---an extra
+\textbf{14.0\,pp} of Amharic-specific degradation at 3-bit, with disjoint CIs. The effect
+replicates on llama3.2-3b (+9.3\,pp, smaller only because its Amharic is already near chance).
+At \texttt{q2\_K} both languages collapse to 0\% (the model emits non-label text): a model-break
+floor, not a script effect, which we exclude from the contrast.
+
+\begin{figure}[t]\centering
+  \includegraphics[width=\linewidth]{degradation_curve_qwen2.5-3b__masakhanews.png}
+  \caption{qwen2.5-3b degradation under GGUF compression. Amharic cliffs at \texttt{q3\_K\_M};
+  English degrades gracefully (the disproportionate-degradation result).}
+  \label{fig:degradation}
+\end{figure}
+
+\subsection{Controlled cross-check: 4-bit is benign by an independent method}
+The GGUF result (q4 safe, q3 a cliff) could in principle be an artifact of llama.cpp's k-quant
+implementation. The bitsandbytes arm on qwen2.5-0.5b --- \emph{identical weights}, quantized by a
+different library --- rules this out: \texttt{nf4} (4-bit) lands within $\leq$3.4\,pp of \texttt{fp16}
+on every cell, and is \emph{exactly} equal on MasakhaNEWS Amharic (22.3\% at fp16, int8, and nf4
+alike). Two independent quantization stacks agree that 4-bit is safe; the cliff appears only
+\emph{below} 4-bit (GGUF q3), which bitsandbytes nf4 does not reach. (The 0.5B is weak in absolute
+terms --- 22.3\% on 4-class topic is below the 25\% floor --- so we read this arm for the
+\emph{precision-invariance}, not the level; the more informative AfriSenti cells sit at 34--37\%.)
+
+\subsection{Can cheap QLoRA recover the gap? Not at the smallest scale}
+We QLoRA-tune the 4-bit qwen2.5-0.5b on 5{,}984 Amharic AfriSenti training examples ($r{=}16$,
+1 epoch, on the same 4\,GB GPU) and re-evaluate on the disjoint Amharic test split. Recovery is
+\emph{negative}: $37.1\rightarrow33.3$\% ($-3.8$\,pp), and identical under both full-sequence and
+completion-only (label-token) loss --- so the failure is not a loss-masking artifact. The cause is
+visible in the prediction distribution (Table~\ref{tab:collapse}): the tuned model
+\textbf{mode-collapses to a single label}, emitting ``neutral'' for all 100 probes against balanced
+gold. Fine-tuning minimises loss by predicting the safe constant, because the 0.5B cannot extract
+sentiment from Amharic input its tokenizer has already shredded into $\sim$6 sub-word fragments per
+word. This is the thesis in its sharpest form: \emph{you cannot fine-tune past a tokenizer that
+destroys the input.} Whether more capacity rescues recovery is open but, on this connection,
+untestable: 0.5B is the only model whose full weights would transfer (see Limitations).
+
+\begin{table}[t]\centering
+\caption{QLoRA on qwen2.5-0.5b mode-collapses. Gold is balanced; the tuned model predicts a single
+class for every probe (100 held-out Amharic AfriSenti items).}
+\label{tab:collapse}
+\small
+\begin{tabular}{lccc}
+\toprule
+ & positive & negative & neutral \\
+\midrule
+Gold        & 35 & 33 & 32 \\
+Tuned pred. &  0 &  0 & 100 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Analysis and Discussion}
+The Marchisio script effect holds at SLM scale for Amharic, but only at aggressive ($\leq$3-bit)
+precision, and it is \emph{second order}: the dominant signal is upstream of quantization ---
+\emph{which tokenizer} the model ships with. Three observations sharpen this.
+
+First, fertility predicts \emph{baseline capability} ($r=-0.97$), but \emph{not} the marginal cost
+of quantization: regressing the extra-Amharic-degradation on fertility is null ($R^2{=}0.03$). The
+reason is a floor effect --- Llama's Amharic is already near chance at q8, so it cannot degrade much
+further at q3, which flattens the slope. The clean, monotone relationship is fertility$\rightarrow$
+\emph{level}, not fertility$\rightarrow$\emph{drop}; we report both and recommend the former as the
+mechanism.
+
+Second, the penalty amplifies with task difficulty. The 4-class topic task exposes a 43\,pp
+fertility-driven spread; the 3-class sentiment task only 11\,pp, because its 33\% chance floor
+compresses the achievable range. Harder, more-classes tasks make the tokenizer handicap more
+visible --- a caution for anyone benchmarking low-resource models on easy tasks and concluding all
+is well.
+
+Third, fine-tuning does not rescue a shredded input. The QLoRA collapse (Table~\ref{tab:collapse})
+shows that when the tokenizer destroys the signal, SFT optimises toward a constant predictor rather
+than learning the task. This bounds a common ``just fine-tune it'' assumption for low-resource
+deployment: at the smallest scale, the fix has to be the tokenizer (or more parameters), not the
+adapter.
+
+\section{Conclusion}
+For Amharic SLMs on consumer GPUs, the tokenizer is the first-order lever: a 2B model with a good
+Ge'ez tokenizer beats 3B models with worse ones, and tokenizer fertility predicts Amharic accuracy
+across families. Quantization is secondary---4-bit is safe, 3-bit is a cliff that hits Amharic far
+harder than English. Practitioner guidance: choose the tokenizer first, do not quantize Amharic
+below 4-bit, and prefer a smaller well-tokenized model over a larger poorly-tokenized one.
+
+\section*{Limitations}
+\textbf{Scope.} Two classification tasks, one script (Ge'ez), prompted zero-shot; we do not test
+generation, reasoning, or other African scripts. \textbf{Statistical power.} The mechanism rests on
+four distinct tokenizer families ($r=-0.97$, $p=0.03$ on MasakhaNEWS); more families would tighten
+the estimate, and the sentiment correlation ($r=-0.75$, $p=0.25$) is directionally consistent but
+not significant given the 3-class floor. Test-set sizes (363--498 per cell) set the CI widths.
+\textbf{The bandwidth bound (and why it is on-topic).} The controlled bitsandbytes arm and the QLoRA
+recovery experiment run only on qwen2.5-0.5b: under the unreliable connectivity that defines this
+deployment regime, full-precision weights above $\sim$1\,GB would not download (the 1.5B and larger
+checkpoints failed to transfer after repeated resumes), while quantized GGUF weights --- served from
+a different CDN --- did. So the very constraint we study also caps the experiment; whether a 1.5--3B
+QLoRA recovers the Amharic gap is left open. This is a limitation, but a faithful one: it is the
+practitioner's constraint, not an artificial choice.
+
+\section*{Ethical Considerations}
+All data are public benchmarks used under their licenses (MasakhaNEWS, AfriSenti/SemEval-2023,
+\texttt{tweet\_eval}); no human subjects, annotation, or private data are involved. The work is
+infrastructural and low-risk: it helps practitioners serving an underserved language choose
+deployable models wisely, and we explicitly warn against the failure mode (sub-4-bit quantization,
+or fine-tuning a too-small model) that silently degrades Amharic while English looks fine. We
+release code and pointers to public data for full reproducibility; we redistribute no datasets.
+
+\bibliography{refs}
+
+\appendix
+\section{Reproducibility}
+All results regenerate from the harness:
+\texttt{tokenizer\_fertility.py} (Fig.~\ref{fig:fertility}) $\rightarrow$ \texttt{run\_eval.py} (per-cell CSVs)
+$\rightarrow$ \texttt{metrics.py} (tables and figures). Public datasets only; seed 321; deterministic
+decoding ($T{=}0$, \texttt{max\_new\_tokens}=16), verified byte-identical across repeats. GGUF served
+via Ollama; the controlled arm via HuggingFace + bitsandbytes. Hardware: one RTX~3050, 4\,GB. Code:
+\ifreview \emph{[anonymized repository --- provided on acceptance]}\else
+\url{https://github.com/ethioneural/amharic-slm-quantization}\fi.
+
+\section{Full per-cell results}
+\label{app:cells}
+Tables~\ref{tab:cells-news} and~\ref{tab:cells-senti} report accuracy (\%) with bootstrap 95\%
+CIs per (model, precision, language) cell.
+\texttt{q2\_K} collapses both languages to 0 (the model emits non-label text). The qwen2.5-0.5b
+rows are the controlled bitsandbytes arm (\texttt{fp16}/\texttt{int8}/\texttt{nf4}); all others are
+GGUF.
+
+\begin{table}[t]\centering
+\setlength{\tabcolsep}{4pt}
+\caption{MasakhaNEWS (topic). Amharic 4-class, English 6-class.}
+\label{tab:cells-news}
+\small
+\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{llcc}
+\toprule
+Model & Prec. & Amharic & English \\
+\midrule
+gemma2-2b    & q8\_0   & 62.0 {\scriptsize[56.7,66.7]} & 63.7 {\scriptsize[58.6,68.8]} \\
+gemma2-2b    & q3\_K\_M& 58.7 {\scriptsize[53.7,63.6]} & 61.3 {\scriptsize[56.2,66.4]} \\
+qwen2.5-0.5b & fp16    & 22.3 {\scriptsize[17.9,26.4]} & 48.7 {\scriptsize[43.5,53.8]} \\
+qwen2.5-0.5b & int8    & 22.3 {\scriptsize[17.9,26.4]} & 49.5 {\scriptsize[44.1,54.3]} \\
+qwen2.5-0.5b & nf4     & 22.3 {\scriptsize[17.9,26.4]} & 47.6 {\scriptsize[42.7,52.7]} \\
+qwen2.5-3b   & q8\_0   & 44.6 {\scriptsize[39.4,49.6]} & 68.5 {\scriptsize[63.7,72.8]} \\
+qwen2.5-3b   & q4\_K\_M& 41.3 {\scriptsize[38.5,44.2]} & 69.4 {\scriptsize[66.1,72.6]} \\
+qwen2.5-3b   & q3\_K\_M& 19.8 {\scriptsize[15.7,23.7]} & 57.8 {\scriptsize[52.4,62.9]} \\
+qwen2.5-3b   & q2\_K   &  0.0 & 0.0 \\
+qwen2.5-7b   & q4\_K\_M& 45.2 {\scriptsize[40.2,50.4]} & 70.2 {\scriptsize[65.3,74.7]} \\
+phi4-mini    & q4\_K\_M& 30.9 {\scriptsize[26.2,35.5]} & 72.8 {\scriptsize[68.3,77.2]} \\
+llama3.2-3b  & q8\_0   & 19.3 {\scriptsize[15.2,23.1]} & 62.4 {\scriptsize[57.3,67.2]} \\
+llama3.2-3b  & q4\_K\_M& 19.6 {\scriptsize[15.4,23.7]} & 62.1 {\scriptsize[57.0,66.9]} \\
+llama3.2-3b  & q3\_K\_M& 11.3 {\scriptsize[8.0,14.6]}  & 63.7 {\scriptsize[58.6,68.8]} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]\centering
+\setlength{\tabcolsep}{4pt}
+\caption{AfriSenti (sentiment, 3-class). English comparator is \texttt{tweet\_eval}.}
+\label{tab:cells-senti}
+\small
+\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{llcc}
+\toprule
+Model & Prec. & Amharic & English \\
+\midrule
+gemma2-2b    & q8\_0   & 47.0 {\scriptsize[42.4,51.2]} & 68.3 {\scriptsize[64.3,72.5]} \\
+gemma2-2b    & q3\_K\_M& 43.6 {\scriptsize[39.2,48.0]} & 65.9 {\scriptsize[62.0,70.1]} \\
+qwen2.5-0.5b & fp16    & 36.5 {\scriptsize[32.3,40.8]} & 56.2 {\scriptsize[52.0,60.6]} \\
+qwen2.5-0.5b & int8    & 33.7 {\scriptsize[29.7,37.6]} & 54.6 {\scriptsize[50.2,59.0]} \\
+qwen2.5-0.5b & nf4     & 37.1 {\scriptsize[32.9,41.2]} & 52.8 {\scriptsize[48.4,57.4]} \\
+qwen2.5-3b   & q8\_0   & 37.6 {\scriptsize[33.1,41.8]} & 67.9 {\scriptsize[63.7,71.9]} \\
+qwen2.5-3b   & q4\_K\_M& 38.4 {\scriptsize[33.9,42.6]} & 67.1 {\scriptsize[62.9,71.3]} \\
+qwen2.5-3b   & q3\_K\_M& 33.7 {\scriptsize[29.5,38.0]} & 57.6 {\scriptsize[53.4,62.2]} \\
+qwen2.5-3b   & q2\_K   &  0.0 & 0.0 \\
+qwen2.5-7b   & q4\_K\_M& 39.2 {\scriptsize[34.7,43.4]} & 65.1 {\scriptsize[60.4,69.1]} \\
+phi4-mini    & q4\_K\_M& 38.6 {\scriptsize[34.1,42.8]} & 67.7 {\scriptsize[63.6,71.7]} \\
+llama3.2-3b  & q8\_0   & 35.9 {\scriptsize[31.5,40.4]} & 59.2 {\scriptsize[54.8,63.7]} \\
+llama3.2-3b  & q4\_K\_M& 37.1 {\scriptsize[32.9,41.6]} & 59.4 {\scriptsize[55.0,63.9]} \\
+llama3.2-3b  & q3\_K\_M& 35.1 {\scriptsize[30.9,39.2]} & 59.0 {\scriptsize[54.8,63.5]} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Tokenizer fertility detail}
+Table~\ref{tab:fertility-detail} reports mean tokens-per-word per tokenizer and language.
+
+\begin{table}[!t]\centering
+\caption{Fertility detail: tokens-per-word and the Amharic/English ratio (100 paired
+MasakhaNEWS headlines).}
+\label{tab:fertility-detail}
+\small
+\begin{tabular}{lcccc}
+\toprule
+Tokenizer & Vocab & Amharic & English & Ratio \\
+\midrule
+Gemma-2   & 256k & 4.90 & 1.25 & $3.93\times$ \\
+Qwen2.5   & 152k & 6.36 & 1.29 & $4.94\times$ \\
+Phi-4     & 200k & 8.96 & 1.24 & $7.22\times$ \\
+Llama-3.2 & 128k & 11.99 & 1.27 & $9.47\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Prompts}
+Identical English instruction across languages; only the input text's script varies.
+\\[2pt]
+\noindent\texttt{MasakhaNEWS:} ``Classify the news text into exactly one category from:
+\{labels\}. Return only the category, nothing else. Text: \{text\} Category:''
+\\[2pt]
+\noindent\texttt{AfriSenti:} ``Classify the sentiment of the text as exactly one of: \{labels\}.
+Return only the label, nothing else. Text: \{text\} Sentiment:''
+
+\end{document}

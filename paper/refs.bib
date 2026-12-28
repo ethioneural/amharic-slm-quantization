@@ -1,0 +1,233 @@
+% Bibliography for "How Small, How Quantized?" — Amharic SLM quantization.
+% Keys match paper/outline.md. Details from literature-review.md (compiled 2026-06-01).
+
+% ---- A. Position against (closest prior work) ----
+@inproceedings{marchisio2024quantization,
+    title = "How Does Quantization Affect Multilingual {LLM}s?",
+    author = "Marchisio, Kelly and Dash, Saurabh and Chen, Hongyu and Aumiller, Dennis and
+              {\"U}st{\"u}n, Ahmet and Hooker, Sara and Ruder, Sebastian",
+    booktitle = "Findings of the Association for Computational Linguistics: EMNLP 2024",
+    year = "2024",
+    url = "https://arxiv.org/abs/2407.03211"
+}
+
+@article{borgersen2025english,
+  title   = {English {K}\_Quantization of {LLM}s Does Not Disproportionately Diminish
+             Multilingual Performance},
+  author  = {Borgersen, Karl Audun and Goodwin, Morten},
+  journal = {arXiv preprint arXiv:2503.03592},
+  year    = {2025},
+  url     = {https://arxiv.org/abs/2503.03592}
+}
+
+@article{slmquant2025,
+  title   = {{SLMQuant}: Benchmarking Small Language Model Quantization for Practical Deployment},
+  author  = {Wang, Jiacheng and Zeng, Yejun and Guo, Jinyang and Ma, Yuqing and
+             Liu, Aishan and Liu, Xianglong},
+  journal = {arXiv preprint arXiv:2511.13023},
+  year    = {2025},
+  url     = {https://arxiv.org/abs/2511.13023}
+}
+
+@article{mtquantization2025,
+  title   = {The Uneven Impact of Post-Training Quantization in Machine Translation},
+  author  = {Marie, Benjamin and Fujita, Atsushi},
+  journal = {arXiv preprint arXiv:2508.20893},
+  year    = {2025},
+  url     = {https://arxiv.org/abs/2508.20893}
+}
+
+@article{programrepair2025,
+  title   = {How Small is Enough? Empirical Evidence of Quantized Small Language Models
+             for Automated Program Repair},
+  author  = {Kusama, Kazuki and Shu, Honglin and Kondo, Masanari and Kamei, Yasutaka},
+  journal = {arXiv preprint arXiv:2508.16499},
+  year    = {2025},
+  url     = {https://arxiv.org/abs/2508.16499}
+}
+
+% ---- B. Mechanism (tokenizer fertility) ----
+@article{tokenizationbias2025,
+  title   = {Tokenization Disparities as Infrastructure Bias: How Subword Systems Create
+             Inequities in {LLM} Access and Efficiency},
+  author  = {Teklehaymanot, Hailay Kidu and Nejdl, Wolfgang},
+  journal = {arXiv preprint arXiv:2510.12389},
+  year    = {2025},
+  url     = {https://arxiv.org/abs/2510.12389}
+}
+
+% ---- C. Amharic / African resources (data + baselines) ----
+@inproceedings{ethiollm2024,
+    title = "{E}thio{LLM}: Multilingual Large Language Models for {E}thiopian Languages with Task Evaluation",
+    author = "Tonja, Atnafu Lambebo  and
+      Azime, Israel Abebe  and
+      Belay, Tadesse Destaw  and
+      Yigezu, Mesay Gemeda  and
+      Mehamed, Moges Ahmed  and
+      Ayele, Abinew Ali  and
+      Jibril, Ebrahim Chekol  and
+      Woldeyohannis, Michael Melese  and
+      Kolesnikova, Olga  and
+      Slusallek, Philipp  and
+      Klakow, Dietrich  and
+      Xiong, Shengwu  and
+      Yimam, Seid Muhie",
+    booktitle = "Proceedings of the 2024 Joint International Conference on Computational Linguistics, Language Resources and Evaluation (LREC-COLING 2024)",
+    year = "2024",
+    url = "https://arxiv.org/abs/2403.13737"
+}
+
+@inproceedings{walia2024,
+    title = "Walia-{LLM}: Enhancing {A}mharic-{LL}a{MA} by Integrating Task-Specific and Generative Datasets",
+    author = "Azime, Israel Abebe  and
+      Tonja, Atnafu Lambebo  and
+      Belay, Tadesse Destaw  and
+      Fuge, Mitiku Yohannes  and
+      Wassie, Aman Kassahun  and
+      Jada, Eyasu Shiferaw  and
+      Chanie, Yonas  and
+      Sewunetie, Walelign Tewabe  and
+      Yimam, Seid Muhie",
+    booktitle = "Findings of the Association for Computational Linguistics: EMNLP 2024",
+    month = nov,
+    year = "2024",
+    address = "Miami, Florida, USA",
+    publisher = "Association for Computational Linguistics",
+    url = "https://aclanthology.org/2024.findings-emnlp.25/",
+    doi = "10.18653/v1/2024.findings-emnlp.25",
+    pages = "432--444"
+}
+
+@inproceedings{afrisenti2023,
+    title = "{A}fri{S}enti: A {T}witter Sentiment Analysis Benchmark for {A}frican Languages",
+    author = "Muhammad, Shamsuddeen Hassan  and
+      Abdulmumin, Idris  and
+      Ayele, Abinew Ali  and
+      Ousidhoum, Nedjma  and
+      Adelani, David Ifeoluwa  and
+      Yimam, Seid Muhie  and
+      Ahmad, Ibrahim Sa'id  and
+      Beloucif, Meriem  and
+      Mohammad, Saif M.  and
+      Ruder, Sebastian  and
+      Hourrane, Oumaima  and
+      Brazdil, Pavel  and
+      Jorge, Alipio  and
+      Ali, Felermino D{\'a}rio M{\'a}rio Ant{\'o}nio  and
+      David, Davis  and
+      Osei, Salomey  and
+      Shehu Bello, Bello  and
+      Ibrahim, Falalu  and
+      Gwadabe, Tajuddeen  and
+      Rutunda, Samuel  and
+      Belay, Tadesse  and
+      Messelle, Wendimu Baye  and
+      Balcha, Hailu Beshada  and
+      Chala, Sisay Adugna  and
+      Gebremichael, Hagos Tesfahun  and
+      Opoku, Bernard  and
+      Arthur, Stephen",
+    booktitle = "Proceedings of the 2023 Conference on Empirical Methods in Natural Language Processing",
+    month = dec,
+    year = "2023",
+    address = "Singapore",
+    publisher = "Association for Computational Linguistics",
+    url = "https://aclanthology.org/2023.emnlp-main.862/",
+    doi = "10.18653/v1/2023.emnlp-main.862",
+    pages = "13968--13981"
+}
+
+@inproceedings{masakhanews2023,
+    title = "{M}asakha{NEWS}: News Topic Classification for {A}frican languages",
+    author = "Adelani, David Ifeoluwa  and
+      Masiak, Marek  and
+      Azime, Israel Abebe  and
+      Alabi, Jesujoba  and
+      Tonja, Atnafu Lambebo  and
+      Mwase, Christine  and
+      Ogundepo, Odunayo  and
+      Dossou, Bonaventure F. P.  and
+      Oladipo, Akintunde  and
+      Nixdorf, Doreen  and
+      Emezue, Chris Chinenye  and
+      Al-azzawi, Sana  and
+      Sibanda, Blessing  and
+      David, Davis  and
+      Ndolela, Lolwethu  and
+      Mukiibi, Jonathan  and
+      Ajayi, Tunde  and
+      Moteu, Tatiana  and
+      Odhiambo, Brian  and
+      Owodunni, Abraham  and
+      Obiefuna, Nnaemeka  and
+      Mohamed, Muhidin  and
+      Muhammad, Shamsuddeen Hassan  and
+      Ababu, Teshome Mulugeta  and
+      Salahudeen, Saheed Abdullahi  and
+      Yigezu, Mesay Gemeda  and
+      Gwadabe, Tajuddeen  and
+      Abdulmumin, Idris  and
+      Taye, Mahlet  and
+      Awoyomi, Oluwabusayo  and
+      Shode, Iyanuoluwa  and
+      Adelani, Tolulope  and
+      Abdulganiyu, Habiba  and
+      Omotayo, Abdul-Hakeem  and
+      Adeeko, Adetola  and
+      Afolabi, Abeeb  and
+      Aremu, Anuoluwapo  and
+      Samuel, Olanrewaju  and
+      Siro, Clemencia  and
+      Kimotho, Wangari  and
+      Ogbu, Onyekachi  and
+      Mbonu, Chinedu  and
+      Chukwuneke, Chiamaka  and
+      Fanijo, Samuel  and
+      Ojo, Jessica  and
+      Awosan, Oyinkansola  and
+      Kebede, Tadesse  and
+      Sakayo, Toadoum Sari  and
+      Nyatsine, Pamela  and
+      Sidume, Freedmore  and
+      Yousuf, Oreen  and
+      Oduwole, Mardiyyah  and
+      Tshinu, Kanda  and
+      Kimanuka, Ussen  and
+      Diko, Thina  and
+      Nxakama, Siyanda  and
+      Nigusse, Sinodos  and
+      Johar, Abdulmejid  and
+      Mohamed, Shafie  and
+      Hassan, Fuad Mire  and
+      Mehamed, Moges Ahmed  and
+      Ngabire, Evrard  and
+      Jules, Jules  and
+      Ssenkungu, Ivan  and
+      Stenetorp, Pontus",
+    booktitle = "Proceedings of the 13th International Joint Conference on Natural Language Processing and the 3rd Conference of the Asia-Pacific Chapter of the Association for Computational Linguistics (Volume 1: Long Papers)",
+    month = nov,
+    year = "2023",
+    address = "Nusa Dua, Bali",
+    publisher = "Association for Computational Linguistics",
+    url = "https://aclanthology.org/2023.ijcnlp-main.10/",
+    doi = "10.18653/v1/2023.ijcnlp-main.10",
+    pages = "144--159"
+}
+
+% ---- D. Method foundation (recovery) ----
+@inproceedings{qlora2023,
+  title     = {{QLoRA}: Efficient Finetuning of Quantized {LLM}s},
+  author    = {Dettmers, Tim and Pagnoni, Artidoro and Holtzman, Ari and Zettlemoyer, Luke},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2023},
+  url       = {https://arxiv.org/abs/2305.14314}
+}
+
+% ---- E. Peer / adjacent (mutual citation) ----
+@misc{craft2026getahun,
+  title        = {{CRAFT}: A Custom Benchmark Methodology for Scoped-Task Evaluation of Small
+                  vs.\ Large Language Models},
+  author       = {Getahun, Natnael},
+  howpublished = {BSc thesis, Addis Ababa University; \url{https://github.com/Natnael-Getahun/CRAFT}},
+  year         = {2026}
+}
