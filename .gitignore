@@ -28,3 +28,6 @@ paper/*.fls
 paper/*.log
 paper/*.out
 paper/*.synctex.gz
+
+# Overleaf upload bundle (built from paper/)
+*.zip

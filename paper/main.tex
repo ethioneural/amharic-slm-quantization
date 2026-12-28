@@ -1,12 +1,22 @@
 % How Small, How Quantized? — Amharic SLM quantization.
 % ACL format (acl.sty).
 % Requires acl.sty + acl_natbib.bst (bundled next to this file; also in Overleaf's ACL template).
-% Numbers below are the measured results as of 2026-06-02 (see ../results/analysis/).
+% Numbers below are the measured results as of 2026-06-02 (see ../paper-results/analysis/).
 \documentclass[11pt]{article}
 
 % Double-blind toggle: review = anonymized + line numbers (submission); final = camera-ready.
 \newif\ifreview \reviewfalse
 \ifreview \usepackage[review]{acl} \else \usepackage[final]{acl} \fi
+
+% PDF metadata for the public version only; the review build stays anonymous.
+\ifreview\else
+\hypersetup{
+  pdftitle={How Small, How Quantized? Tokenizer >> Size >> Quantization for Amharic SLMs on Consumer GPUs},
+  pdfauthor={Matiwos Desalegn},
+  pdfsubject={Tokenizer, model size and quantization for Amharic small language models},
+  pdfkeywords={Amharic, Ge'ez script, tokenization, tokenizer fertility, quantization, small language models, low-resource NLP}
+}
+\fi
 
 \usepackage{times}
 \usepackage{latexsym}
@@ -134,7 +144,7 @@ one model whose full-precision weights we could transfer under the bandwidth con
 (see Limitations); this arm cross-checks the GGUF degradation with an independent method.
 
 \paragraph{Tasks.} MasakhaNEWS (news topic) and AfriSenti (sentiment, 3 classes) vs.\
-\texttt{tweet\_eval} English. The English instruction is identical across languages; only the
+\texttt{tweet\_eval}~\cite{barbieri-etal-2020-tweeteval} English. The English instruction is identical across languages; only the
 \emph{input} script varies (the controlled variable). Note the MasakhaNEWS label sets differ by
 language---Amharic has 4 topic classes (chance 25\%), English 6 (chance 17\%); each prompt lists
 its own language's classes. This asymmetry \emph{understates} our effect: English answers a
