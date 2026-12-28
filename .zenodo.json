@@ -1,0 +1,36 @@
+{
+  "title": "Amharic SLM quantization study: code, paper source and results",
+  "upload_type": "software",
+  "description": "<p>Code, paper source and results for the EthioNeural preprint <em>How Small, How Quantized? Tokenizer ≫ Size ≫ Quantization for Amharic SLMs on Consumer GPUs</em> (<a href=\"https://doi.org/10.5281/zenodo.25717176\">doi:10.5281/zenodo.25717176</a>): the evaluation harness with Ollama (GGUF) and bitsandbytes backends, the paper's LaTeX source and figures, and the per-item results behind its tables, with the dataset text removed. Datasets are downloaded from their original sources and are not redistributed.</p>",
+  "creators": [
+    {
+      "name": "Desalegn, Matiwos",
+      "affiliation": "EthioNeural",
+      "orcid": "0009-0000-4912-2728"
+    }
+  ],
+  "license": "MIT",
+  "language": "eng",
+  "keywords": [
+    "Amharic",
+    "Ge'ez script",
+    "tokenization",
+    "tokenizer fertility",
+    "quantization",
+    "small language models",
+    "low-resource NLP"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "10.5281/zenodo.25717176",
+      "relation": "isSupplementTo",
+      "scheme": "doi",
+      "resource_type": "publication-preprint"
+    },
+    {
+      "identifier": "https://ethioneural.com/research/amharic-slm-quantization",
+      "relation": "isDocumentedBy",
+      "scheme": "url"
+    }
+  ]
+}
