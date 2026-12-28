@@ -8,6 +8,7 @@ An EthioNeural research project.
 
 - **Author:** Matiwos Desalegn, EthioNeural, Addis Ababa, Ethiopia
   ([ORCID 0009-0000-4912-2728](https://orcid.org/0009-0000-4912-2728))
+- **Paper (PDF):** [paper/amharic-slm-quantization.pdf](paper/amharic-slm-quantization.pdf)
 - **Summary page:** https://ethioneural.com/research/amharic-slm-quantization
 
 ## Findings
@@ -93,8 +94,8 @@ in this repository. Each keeps its own license.
 
 ## The paper
 
-The LaTeX source is in `paper/`. Build it with `latexmk -pdf main.tex` inside `paper/`, or
-upload the folder to Overleaf.
+The compiled paper is `paper/amharic-slm-quantization.pdf` (6 pages). The LaTeX source is in
+`paper/`. Build it with `latexmk -pdf main.tex` inside `paper/`, or upload the folder to Overleaf.
 
 ## Citation
 
