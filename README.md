@@ -9,6 +9,8 @@ An EthioNeural research project.
 - **Author:** Matiwos Desalegn, EthioNeural, Addis Ababa, Ethiopia
   ([ORCID 0009-0000-4912-2728](https://orcid.org/0009-0000-4912-2728))
 - **Preprint:** [doi.org/10.5281/zenodo.25717176](https://doi.org/10.5281/zenodo.25717176) (Zenodo)
+- **Code archive:** [doi.org/10.5281/zenodo.25719184](https://doi.org/10.5281/zenodo.25719184) (Zenodo, all
+  releases; v1.0.0 is [10.5281/zenodo.25719185](https://doi.org/10.5281/zenodo.25719185))
 - **Paper (PDF):** [paper/amharic-slm-quantization.pdf](paper/amharic-slm-quantization.pdf)
 - **Summary page:** https://ethioneural.com/research/amharic-slm-quantization
 

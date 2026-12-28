@@ -10,7 +10,16 @@ authors:
 repository-code: "https://github.com/ethioneural/amharic-slm-quantization"
 url: "https://ethioneural.com/research/amharic-slm-quantization"
 license: MIT
+doi: 10.5281/zenodo.25719184
+version: v1.0.0
+date-released: 2026-12-28
 identifiers:
+  - type: doi
+    value: 10.5281/zenodo.25719184
+    description: "This code on Zenodo, all releases (concept DOI)"
+  - type: doi
+    value: 10.5281/zenodo.25719185
+    description: "This code on Zenodo, release v1.0.0"
   - type: doi
     value: 10.5281/zenodo.25717176
     description: "The preprint (paper PDF) on Zenodo"
